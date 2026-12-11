@@ -8,6 +8,9 @@ name: Build v1.0.4 unsigned installer review artifacts (NOT a Release)
 # 2026-11-26 candidate refresh: merge this workflow comment with V3.1 and the
 # main-frame permission guard to use the existing main path trigger exactly
 # once for the integrated source. This is review-only; no release publication.
+# 2026-12-11 / #337: refresh after #329 native notice/source remediation and
+# #341 verified dependency repair using the existing main path trigger once.
+# Comment only: all original checks, permissions and no-release guards remain.
 on:
   push:
     branches: [main]
