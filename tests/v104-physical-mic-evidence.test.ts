@@ -20,9 +20,9 @@ const pinnedWheelDigest = (platform: string): string => {
   return hit[1];
 };
 const example = (platform: string) => ({
-  installerSha256: platform === 'linux-x64' ? 'f8c9e9f63cd498a8724e21a72de0f70f27d76865a47d2c7a1c9620777f3897d5'
-    : platform === 'windows-x64' ? '53b1837afc3180ef6470aed558843acd06dd7d060cb0b996c2e1f596d4c4891e'
-    : '726abf91698638a083d4392db731f9dd55a94d8c77dfeee6efbed3f585a5f440',
+  installerSha256: platform === 'linux-x64' ? '8b6a57f0e98240e0c0d7e2499f6293d312e0d574c71e504d333f0601a510233c'
+    : platform === 'windows-x64' ? '543bc8701ef3ac7f794405cb8286b6b7308b60063fa5b27b611b7cc10c3b2ece'
+    : '1fc33cf33fe481465ef33a313488e4c03b491880de915140bfe562ac658cb30a',
   osVersion: platform === 'macos-arm64-15plus' ? '15.2.1' : 'test-os',
   microphoneCategory: 'test-physical-microphone',
   sdkVersion: '0.0.65',
@@ -33,7 +33,7 @@ const example = (platform: string) => ({
   modelHashesEvidenceRef: 'private-model-hashes-test',
   reviewerEvidenceRef: 'private-reviewer-ref-test',
   anonymizedEvidenceRef: 'private-session-ref-test',
-  testDate: '2026-11-25',
+  testDate: '2026-12-11',
   inputMethod: 'direct-human-physical-microphone',
   consentConfirmed: true,
   normalizationRule: 'test-normalizer',
@@ -51,7 +51,7 @@ const example = (platform: string) => ({
 const filledSyntheticFixture = () => ({
   schemaVersion: 2,
   version: '1.0.4',
-  sourceCommit: '0ccc624ab893396829de40b4ed3b7d84de656e3a',
+  sourceCommit: '0103c1b81cb9393fa99bc628669b1af681eff6b8',
   corpusDistinctSentences: 20,
   platforms: Object.fromEntries(PHYSICAL_MIC_TARGETS.map(target => [target, example(target)])),
 });
@@ -182,7 +182,7 @@ describe('v1.0.4 physical human microphone evidence intake (NOT release approval
   it('rejects observations predating the exact candidate build but accepts its local calendar day', () => {
     const input = filledSyntheticFixture();
     expect(auditV104PhysicalMicEvidence(input).blockers).toEqual([]);
-    input.platforms['linux-x64']!.testDate = '2026-11-24';
+    input.platforms['linux-x64']!.testDate = '2026-12-10';
     expect(auditV104PhysicalMicEvidence(input).blockers.join(' ')).toContain('linux-x64.testDate: predates');
   });
 
@@ -271,10 +271,10 @@ describe('v1.0.4 physical human microphone evidence intake (NOT release approval
   });
   it('rejects the immediately superseded candidate even with its genuine installer hashes', () => {
     const input = filledSyntheticFixture();
-    input.sourceCommit = 'e35cc3a7ec2d6c21625ec4d99449e01605b1e29a';
-    input.platforms['linux-x64']!.installerSha256 = 'c4b3a31270259a8f21a91347dfefc635d115eaf0a9513a991f6fef4cfd0b706f';
-    input.platforms['windows-x64']!.installerSha256 = '981fec2f95ba2d6b46171b44a74583b5374c7481c70a350bc09cfdd9e060a714';
-    input.platforms['macos-arm64-15plus']!.installerSha256 = '3ea038a9062c2bd95417ceaa70f074392031291c86e96768f84dd80b8564401d';
+    input.sourceCommit = '0ccc624ab893396829de40b4ed3b7d84de656e3a';
+    input.platforms['linux-x64']!.installerSha256 = 'f8c9e9f63cd498a8724e21a72de0f70f27d76865a47d2c7a1c9620777f3897d5';
+    input.platforms['windows-x64']!.installerSha256 = '53b1837afc3180ef6470aed558843acd06dd7d060cb0b996c2e1f596d4c4891e';
+    input.platforms['macos-arm64-15plus']!.installerSha256 = '726abf91698638a083d4392db731f9dd55a94d8c77dfeee6efbed3f585a5f440';
     const audit = auditV104PhysicalMicEvidence(input);
     expect(audit.blockers.join(' ')).toContain('sourceCommit');
     for (const target of PHYSICAL_MIC_TARGETS) expect(audit.blockers.join(' ')).toContain(target + '.installerSha256');
@@ -283,10 +283,10 @@ describe('v1.0.4 physical human microphone evidence intake (NOT release approval
   });
   it('accepts either exact Linux installer but rejects stale source, swapped platforms and fabricated hashes', () => {
     const input = filledSyntheticFixture();
-    input.platforms['linux-x64']!.installerSha256 = 'c6ed1bba1637d8bf8c599957306c000934678ebd4861b56b2df949f2e9c2d891';
+    input.platforms['linux-x64']!.installerSha256 = '9879b31f76eb655cb2e1dfda5ceb64f9076f2aae16a914b0d7e5638df7c760f3';
     expect(auditV104PhysicalMicEvidence(input).blockers).toEqual([]);
     input.sourceCommit = 'e35cc3a7ec2d6c21625ec4d99449e01605b1e29a';
-    input.platforms['windows-x64']!.installerSha256 = 'f8c9e9f63cd498a8724e21a72de0f70f27d76865a47d2c7a1c9620777f3897d5';
+    input.platforms['windows-x64']!.installerSha256 = '8b6a57f0e98240e0c0d7e2499f6293d312e0d574c71e504d333f0601a510233c';
     input.platforms['macos-arm64-15plus']!.installerSha256 = 'a'.repeat(64);
     input.platforms['linux-x64']!.installerSha256 = '67705fb5cd3990bbcfe2a77b93651903398e1928423b700847887a77bb0bbac9';
     const audit = auditV104PhysicalMicEvidence(input);
