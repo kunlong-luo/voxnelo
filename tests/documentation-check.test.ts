@@ -218,6 +218,39 @@ describe('independent Agent session contract', () => {
     ]));
   });
 
+  it.each([
+    ['goal', '目标与版本'],
+    ['priority', '优先级'],
+    ['dependencies', '依赖与阻塞'],
+    ['scope', '范围与入口'],
+    ['acceptance', '验收标准'],
+    ['verification', '验证与文档'],
+    ['handoff', '交接与证据'],
+  ])('rejects missing or renamed labels for %s', (id, label) => {
+    const line = '      label: ' + label;
+    for (const changed of [form.replace(line + '\n', ''), form.replace(line, line + ' changed')]) {
+      expect(auditAgentContract(changed, agents, governance, pr).map(issue => issue.detail))
+        .toContain('expected one label for ' + id + ': ' + label);
+    }
+  });
+
+  it('rejects repeated labels within a field and reused labels across fields', () => {
+    const label = '      label: 目标与版本';
+    for (const changed of [
+      form.replace(label, label + '\n' + label),
+      form.replace('      label: 优先级', label),
+    ]) {
+      expect(auditAgentContract(changed, agents, governance, pr).map(issue => issue.detail))
+        .toContain('expected one label for goal: 目标与版本');
+    }
+  });
+
+  it('rejects required=false even when the field label is correct', () => {
+    const changed = form.replace('      required: true', '      required: false');
+    expect(auditAgentContract(changed, agents, governance, pr).map(issue => issue.detail))
+      .toContain('expected one required field: goal');
+  });
+
   it('accepts a completed structural PR fixture and leaves legacy/automated PRs compatible', () => {
     expect(auditAgentPullRequest(validBody)).toEqual([]);
     expect(auditAgentPullRequest('Automated dependency update')).toEqual([]);
