@@ -185,11 +185,29 @@ export function auditAgentContract(
     if (!source.includes(token)) issues.push({ file, kind: 'task-contract', detail: 'missing ' + token });
   };
   const formPath = '.github/ISSUE_TEMPLATE/agent_task.yml';
-  const blocks = form.split(/^ {2}- type: /m).slice(1);
-  for (const id of ['goal', 'priority', 'dependencies', 'scope', 'acceptance', 'verification', 'handoff']) {
+  const blocks = form.replace(/\r\n/g, '\n').split(/^ {2}- type: /m).slice(1);
+  const expectedLabels = {
+    goal: '目标与版本',
+    priority: '优先级',
+    dependencies: '依赖与阻塞',
+    scope: '范围与入口',
+    acceptance: '验收标准',
+    verification: '验证与文档',
+    handoff: '交接与证据',
+  };
+  const labelsIn = (block: string): string[] =>
+    [...block.matchAll(/^ {6}label:[ \t]*(.*)$/gm)].map(match => match[1]?.trim() ?? '');
+  const allLabels = blocks.flatMap(labelsIn);
+  for (const [id, label] of Object.entries(expectedLabels)) {
     const matches = blocks.filter(block => block.split('\n').includes('    id: ' + id));
-    if (matches.length !== 1 || !matches[0]?.includes('      required: true')) {
+    const block = matches[0] ?? '';
+    if (matches.length !== 1 || !block.split('\n').includes('      required: true')) {
       issues.push({ file: formPath, kind: 'task-contract', detail: 'expected one required field: ' + id });
+    }
+    const labels = labelsIn(block);
+    if (matches.length !== 1 || labels.length !== 1 || labels[0] !== label ||
+        allLabels.filter(value => value === label).length !== 1) {
+      issues.push({ file: formPath, kind: 'task-contract', detail: 'expected one label for ' + id + ': ' + label });
     }
   }
   const priority = blocks.find(block => block.split('\n').includes('    id: priority')) ?? '';
